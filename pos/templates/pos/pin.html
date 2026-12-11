@@ -1,0 +1,36 @@
+{% extends "pos/base.html" %}
+{% block body %}
+<main class="center">
+  <form class="card pinpad" method="post" id="pinform">
+    {% csrf_token %}
+    <div class="admin-title">ADMIN</div>
+    <p>ENTER YOUR PIN</p>
+    <div class="boxes"><span></span><span></span><span></span><span></span></div>
+    <p class="error" role="alert">{{ error }}</p>
+    <input type="hidden" name="pin" id="pin">
+    <div class="keys">
+      {% for k in "789456123" %}<button type="button" data-key="{{ k }}">{{ k }}</button>{% endfor %}
+      <button type="button" class="clear" data-key="clear">Clear</button>
+      <button type="button" data-key="0">0</button>
+      <button type="submit" class="enter">Enter</button>
+    </div>
+    <a href="{% url 'welcome' %}">&larr; back to login</a>
+  </form>
+</main>
+<script>
+  const pin = document.getElementById("pin");
+  const boxes = document.querySelectorAll(".boxes span");
+  function press(k) {
+    if (k === "clear") pin.value = "";
+    else if (k === "back") pin.value = pin.value.slice(0, -1);
+    else if (pin.value.length < 4) pin.value += k;
+    boxes.forEach((b, i) => b.textContent = i < pin.value.length ? "●" : "");
+  }
+  document.querySelectorAll("[data-key]").forEach(b => b.onclick = () => press(b.dataset.key));
+  document.addEventListener("keydown", e => {
+    if (/^[0-9]$/.test(e.key)) press(e.key);
+    else if (e.key === "Backspace") press("back");
+    else if (e.key === "Enter") { e.preventDefault(); document.getElementById("pinform").requestSubmit(); }
+  });
+</script>
+{% endblock %}

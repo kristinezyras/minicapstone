@@ -1,0 +1,13 @@
+{% extends "pos/base.html" %}
+{% load static %}
+{% block body %}
+<header class="bar">
+  <span class="brand"><img src="{% static 'pos/img/logo-bar.png' %}" width="56" height="56" alt="">Tap.Cup</span>
+  <nav>
+    {% block nav %}{% endblock %}
+  </nav>
+  <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="navbtn">Log out</button></form>
+</header>
+{% for m in messages %}<div class="flash {{ m.tags }}">{{ m }}</div>{% endfor %}
+{% block content %}{% endblock %}
+{% endblock %}

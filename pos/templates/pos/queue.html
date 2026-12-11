@@ -1,0 +1,34 @@
+{% extends "pos/app.html" %}
+{% block head %}<meta http-equiv="refresh" content="10">{% endblock %}
+{% block nav %}
+  <a class="navbtn" href="{% url 'order' %}">Order</a>
+  {% if user.role == "admin" %}<a class="navbtn" href="{% url 'dashboard' %}">Dashboard</a>{% endif %}
+{% endblock %}
+{% block content %}
+<main class="page">
+  <h1>Order Queue</h1>
+  <div class="columns">
+    {% for col in columns %}
+    <section class="column">
+      <header><h2>{{ col.icon }} {{ col.title }}</h2><span>{{ col.orders|length }} order{{ col.orders|length|pluralize }}</span></header>
+      {% for o in col.orders %}
+      <article class="ticket">
+        <p class="head"><b>#{{ o.number }}</b> {{ o.count }} drink{{ o.count|pluralize }} - Paid {% if o.old %}{{ o.paid|date:"M j" }} {% endif %}{{ o.paid|time:"G:i" }}
+          {% if o.type == "take_out" %}<em>Take out</em>{% endif %}</p>
+        {% for l in o.lines %}
+        <div class="line">
+          <h4>{{ l.name }}{% if l.quantity > 1 %} ×{{ l.quantity }}{% endif %}</h4>
+          {% if l.size %}<span>{{ l.size }}</span><span>{{ l.ice_level }} ice</span><span>{{ l.sugar_level }}% sugar</span>{% endif %}
+          {% for a in l.addon_list %}<span>+ {{ a }}</span>{% endfor %}
+        </div>
+        {% endfor %}
+        <form method="post" action="{% if o.status == 'preparing' %}{% url 'queue_action' o.id 'ready' %}{% else %}{% url 'queue_action' o.id 'done' %}{% endif %}">
+          {% csrf_token %}<button class="go">{% if o.status == "preparing" %}Mark as ready{% else %}Done{% endif %}</button>
+        </form>
+      </article>
+      {% empty %}<p class="empty">No orders here.</p>{% endfor %}
+    </section>
+    {% endfor %}
+  </div>
+</main>
+{% endblock %}

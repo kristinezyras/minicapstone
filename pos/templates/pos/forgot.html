@@ -1,0 +1,11 @@
+{% extends "pos/base.html" %}
+{% block body %}
+<main class="center">
+  <div class="card login">
+    <p>FORGOT PIN?</p>
+    <p>Ask the system owner to run this on the shop computer:</p>
+    <code>python manage.py set_pin</code>
+    <p><a href="{% url 'welcome' %}">&larr; back to login</a></p>
+  </div>
+</main>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "pos/app.html" %}
+{% block nav %}
+  <a class="navbtn" href="{% url 'dashboard' %}">Dashboard</a>
+{% endblock %}
+{% block content %}
+<main class="page">
+  <h1>Reset sales</h1>
+  <form class="card dangerbox" method="post">
+    {% csrf_token %}
+    <p><b>This will delete all {{ orders }} order{{ orders|pluralize }} ever recorded</b> — every sale, the queue, the charts and the best sellers. Total sales and number of drinks go back to 0, and the next order will be #1.</p>
+    <p>Your menu, pictures, categories, add-ons and admin PIN are <b>not</b> touched. A backup copy of the database is saved first in the <code>backups</code> folder.</p>
+    <label for="confirm">To continue, type <b>RESET</b> below:</label>
+    <input type="text" name="confirm" id="confirm" autocomplete="off" autofocus placeholder="RESET">
+    <div class="dangerbtns">
+      <a class="navbtn" href="{% url 'dashboard' %}">Cancel</a>
+      <button type="submit" class="go danger" id="resetbtn" disabled>Delete all sales</button>
+    </div>
+  </form>
+</main>
+<script>
+  const box = document.getElementById("confirm"), btn = document.getElementById("resetbtn");
+  box.oninput = () => btn.disabled = box.value.trim() !== "RESET";
+</script>
+{% endblock %}

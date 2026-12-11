@@ -1,0 +1,15 @@
+{% extends "pos/base.html" %}
+{% load static %}
+{% block body %}
+<main class="center">
+  <img class="biglogo" src="{% static 'pos/img/logo.png' %}" width="120" height="120" alt="Kudos Cafe logo">
+  <h1 class="welcome">WELCOME TO KUDOS CAFE</h1>
+  <p class="tagline">Queue and ordering system</p>
+  <div class="card login">
+    <p>LOG IN AS</p>
+    <form method="post" action="{% url 'staff_login' %}">{% csrf_token %}<button class="role">STAFF</button></form>
+    <a class="role" href="{% url 'admin_pin' %}">ADMIN</a>
+  </div>
+  <p class="note">Admin must enter a pin<br><a href="{% url 'forgot' %}">Forgot password?</a></p>
+</main>
+{% endblock %}

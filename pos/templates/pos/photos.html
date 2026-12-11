@@ -1,0 +1,24 @@
+{% extends "pos/app.html" %}
+{% load static %}
+{% block nav %}
+  <a class="navbtn" href="{% url 'dashboard' %}">Dashboard</a>
+  <a class="navbtn" href="{% url 'add_item' %}">Add new menu</a>
+{% endblock %}
+{% block content %}
+<main class="page">
+  <h1>Menu photos</h1>
+  <p class="empty">Choose a JPG, PNG or WEBP picture (5 MB or smaller), then press Upload. Square pictures look best.</p>
+  <div class="grid">
+    {% for i in items %}
+    <form class="item" method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      {% if i.image_path|slice:":5" == "menu/" %}<img src="{{ MEDIA_URL }}{{ i.image_path }}" alt="{{ i.name }}">{% elif i.pk <= 6 %}<img src="{% static 'pos/img/menu/' %}{{ i.pk }}.png" alt="">{% else %}<span class="noimg">Photo</span>{% endif %}
+      <span class="name">{{ i.name }}</span>
+      <input type="hidden" name="item" value="{{ i.pk }}">
+      <input type="file" name="photo" accept=".jpg,.jpeg,.png,.webp" required>
+      <button class="go">Upload</button>
+    </form>
+    {% endfor %}
+  </div>
+</main>
+{% endblock %}

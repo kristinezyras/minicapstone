@@ -1,0 +1,43 @@
+{% extends "pos/app.html" %}
+{% block nav %}
+  <a class="navbtn" href="{% url 'dashboard' %}">Dashboard</a>
+{% endblock %}
+{% block content %}
+<main class="page">
+  <div class="titlerow">
+    <h1>Sales</h1>
+    <div class="period">
+      <a href="{% url 'add_item' %}">Add new menu</a>
+      <a href="{% url 'photos' %}">Menu photos</a>
+      <a href="?period=daily" {% if period == "daily" %}class="on"{% endif %}>Daily</a>
+      <a href="?period=weekly" {% if period == "weekly" %}class="on"{% endif %}>Weekly</a>
+    </div>
+  </div>
+  <div class="stats">
+    <div class="card">Total sales<strong>₱ {{ totals.total_sales|floatformat:"-2g" }}</strong></div>
+    <div class="card">Number of drinks<strong>{{ totals.drinks }}</strong></div>
+  </div>
+  <div class="panels">
+    <section class="card">
+      <h2>Drinks per week</h2>
+      <div class="chart">
+        <div class="yaxis">{% for t in ticks %}<span>{{ t }}</span>{% endfor %}</div>
+        <div class="plot">
+          {% for d in days %}
+          <div class="col"><div class="bar-fill{% if d.busiest %} top{% endif %}" style="height: {{ d.height|stringformat:'s' }}%"><span>{{ d.drinks }}</span></div><label>{{ d.day_name }}</label></div>
+          {% endfor %}
+        </div>
+      </div>
+      <p>{% if busiest.drinks %}{{ busiest_name }} is the busiest day with {{ busiest.drinks }} drink{{ busiest.drinks|pluralize }}{% else %}No drinks sold yet this week.{% endif %}</p>
+    </section>
+    <section class="card">
+      <h2>Best seller</h2>
+      <ol class="best">
+        {% for b in best %}<li><i>{{ forloop.counter }}</i>{{ b.name }}<span>{{ b.sold }} sold</span></li>
+        {% empty %}<p class="empty">No sales yet.</p>{% endfor %}
+      </ol>
+    </section>
+  </div>
+  <p class="resetlink"><a href="{% url 'reset_sales' %}">Reset sales…</a></p>
+</main>
+{% endblock %}

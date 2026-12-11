@@ -1,0 +1,124 @@
+{% extends "pos/app.html" %}
+{% load static %}
+{% block nav %}
+  <a class="navbtn" href="{% url 'dashboard' %}">Dashboard</a>
+  <a class="navbtn" href="{% url 'photos' %}">Menu photos</a>
+{% endblock %}
+{% block content %}
+<main class="page">
+  <h1>Add new menu</h1>
+  <p class="empty">Fill in the 4 steps below, then press <b>Add to menu</b>. The new drink will show on the order screen right away.</p>
+
+  <form class="card addform" method="post" enctype="multipart/form-data" id="addform" novalidate>
+    {% csrf_token %}
+    <div class="fields">
+      <div class="field{% if form.name.errors %} bad{% endif %}">
+        <label for="{{ form.name.id_for_label }}"><span class="step">1</span>{{ form.name.label }}</label>
+        {{ form.name }}
+        {% for e in form.name.errors %}<p class="fielderror" role="alert">{{ e }}</p>{% endfor %}
+      </div>
+      <div class="field{% if form.category.errors %} bad{% endif %}">
+        <label for="{{ form.category.id_for_label }}"><span class="step">2</span>{{ form.category.label }}</label>
+        {{ form.category }}
+        {% for e in form.category.errors %}<p class="fielderror" role="alert">{{ e }}</p>{% endfor %}
+      </div>
+      <div class="field{% if form.price.errors %} bad{% endif %}">
+        <label for="{{ form.price.id_for_label }}"><span class="step">3</span>{{ form.price.label }}</label>
+        {{ form.price }}
+        {% for e in form.price.errors %}<p class="fielderror" role="alert">{{ e }}</p>{% endfor %}
+      </div>
+      <div class="field{% if form.photo.errors %} bad{% endif %}">
+        <label for="{{ form.photo.id_for_label }}"><span class="step">4</span>{{ form.photo.label }}</label>
+        <label class="filebtn" for="{{ form.photo.id_for_label }}">Choose a picture…</label>
+        {{ form.photo }}
+        <small class="hint">JPG, PNG or WEBP, 5 MB or smaller. A clear, square picture (at least 800 × 800) looks best.</small>
+        <p class="fielderror" id="photo-error" role="alert" hidden></p>
+        {% for e in form.photo.errors %}<p class="fielderror" role="alert">{{ e }}</p>{% endfor %}
+      </div>
+    </div>
+    <div class="previewbox">
+      <p>Preview</p>
+      <div class="item preview">
+        <img id="preview-img" alt="" hidden>
+        <span class="noimg" id="preview-none">No picture yet</span>
+        <span class="name" id="preview-name">Menu name</span>
+        <span class="price" id="preview-price">₱ 0</span>
+      </div>
+      <button type="submit" class="go big" id="addbtn">Add to menu</button>
+    </div>
+  </form>
+
+  <section class="card catcard">
+    <h2>Categories</h2>
+    <p class="empty">Rename a category, or add a new one. New drink categories show as buttons on the order screen right away; food categories show once they have a menu item.</p>
+    <ul class="catlist">
+      {% for c in categories %}
+      <li>
+        <form method="post" action="{% url 'category_rename' c.pk %}">{% csrf_token %}
+          <input type="text" name="name" value="{{ c.name }}" maxlength="40" aria-label="Category name">
+          <span class="kind">{% if c.is_drink %}Drink{% else %}Food{% endif %}</span>
+          <button class="go">Save name</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+    <form class="newcat" method="post" action="{% url 'category_add' %}">{% csrf_token %}
+      <h3>Add a new category</h3>
+      <input type="text" name="name" maxlength="40" placeholder="e.g. Seasonal Drinks" aria-label="New category name" required>
+      <label><input type="radio" name="kind" value="drink" checked> Drink <small>(asks size, sugar, ice)</small></label>
+      <label><input type="radio" name="kind" value="food"> Food</label>
+      <button class="go">Add category</button>
+    </form>
+  </section>
+
+  {% if recent %}
+  <h2 class="recenttitle">Latest items on the menu</h2>
+  <div class="recent">
+    {% for i in recent %}
+    <div class="item">
+      {% if i.image_path|slice:":5" == "menu/" %}<img src="{{ MEDIA_URL }}{{ i.image_path }}" alt="">{% elif i.pk <= 6 %}<img src="{% static 'pos/img/menu/' %}{{ i.pk }}.png" alt="">{% else %}<span class="noimg">Photo</span>{% endif %}
+      <span class="name">{{ i.name }}</span>
+      <span class="price">₱ {{ i.price|floatformat:"-2" }}</span>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</main>
+<script>
+  const $ = id => document.getElementById(id);
+  const MAX = 5 * 1024 * 1024;
+  const file = $("{{ form.photo.id_for_label }}"), nameIn = $("{{ form.name.id_for_label }}"), priceIn = $("{{ form.price.id_for_label }}");
+  const err = $("photo-error"), btn = document.querySelector(".filebtn");
+  let url = null;
+
+  function showPrice() {
+    const n = parseFloat(priceIn.value.replace(/[₱,\s]/g, ""));
+    $("preview-price").textContent = isFinite(n) && n > 0 ? "₱ " + n.toLocaleString("en-PH", {maximumFractionDigits: 2}) : "₱ 0";
+  }
+  nameIn.oninput = () => $("preview-name").textContent = nameIn.value.trim() || "Menu name";
+  priceIn.oninput = showPrice; showPrice(); nameIn.oninput();
+
+  file.onchange = () => {
+    const f = file.files[0];
+    err.hidden = true;
+    if (url) URL.revokeObjectURL(url);
+    url = null;
+    $("preview-img").hidden = true; $("preview-none").hidden = false;
+    btn.textContent = "Choose a picture…";
+    if (!f) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(f.type) && !/\.(jpe?g|png|webp)$/i.test(f.name)) {
+      err.textContent = "That file is not a JPG, PNG or WEBP picture."; err.hidden = false; file.value = ""; return;
+    }
+    if (f.size > MAX) {
+      err.textContent = "That picture is too big. Please use one that is 5 MB or smaller."; err.hidden = false; file.value = ""; return;
+    }
+    url = URL.createObjectURL(f);
+    $("preview-img").src = url; $("preview-img").hidden = false; $("preview-none").hidden = true;
+    btn.textContent = "Change picture (" + f.name + ")";
+  };
+
+  // stop double clicks from adding the same menu twice
+  $("addform").onsubmit = () => { $("addbtn").disabled = true; $("addbtn").textContent = "Saving…"; };
+  window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
+</script>
+{% endblock %}

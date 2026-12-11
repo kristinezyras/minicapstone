@@ -1,0 +1,66 @@
+{% extends "pos/app.html" %}
+{% load static %}
+{% block nav %}
+  <a class="navbtn" href="{% url 'queue' %}">Queue</a>
+  {% if user.role == "admin" %}<a class="navbtn" href="{% url 'dashboard' %}">Dashboard</a>{% endif %}
+{% endblock %}
+{% block content %}
+<main class="order">
+  <section class="menu">
+    <div class="cats">
+      {% for c in categories %}<button type="button" data-cat="{{ c.pk }}">{{ c.name }}</button>{% endfor %}
+    </div>
+    <div class="grid">
+      {% for i in items %}
+      <button type="button" class="item" data-id="{{ i.pk }}" data-cat="{{ i.category_id }}" data-name="{{ i.name }}"
+              data-price="{{ i.price_centavos }}" data-drink="{{ i.category.is_drink|yesno:'1,0' }}"
+              {% if not i.is_available %}disabled{% endif %}>
+        {% if i.image_path|slice:":5" == "menu/" %}<img src="{{ MEDIA_URL }}{{ i.image_path }}" alt="">{% elif i.pk <= 6 %}<img src="{% static 'pos/img/menu/' %}{{ i.pk }}.png" alt="">{% else %}<span class="noimg">Photo</span>{% endif %}
+        <span class="name">{{ i.name }}</span>
+        <span class="price">{% if i.is_available %}₱ {{ i.price|floatformat:"-2" }}{% else %}Out of stock{% endif %}</span>
+      </button>
+      {% endfor %}
+    </div>
+    <p class="empty" id="no-items" hidden>No items in this category yet.</p>
+  </section>
+
+  <aside>
+    <p class="empty" id="pick">Pick an item from the menu to customize it.</p>
+    <div id="custom" hidden>
+      <h2 id="chosen"></h2>
+      <div id="drink-options">
+        <h3>Size</h3>
+        <div class="seg" data-opt="size">
+          <button type="button" class="on" data-v="S">S</button><button type="button" data-v="M">M</button><button type="button" data-v="L">L</button>
+        </div>
+        <h3>Sugar Level</h3>
+        <div class="seg" data-opt="sugar">
+          <button type="button" class="on" data-v="0">0%</button><button type="button" data-v="50">50%</button><button type="button" data-v="100">100%</button>
+        </div>
+        <h3>Ice</h3>
+        <div class="seg ice" data-opt="ice">
+          <button type="button" class="on" data-v="Less">Less</button><button type="button" data-v="Normal">Normal</button>
+        </div>
+        <h3>Add ons</h3>
+        <div class="addons">
+          {% for a in addons %}<button type="button" class="pill addon" data-id="{{ a.pk }}" data-name="{{ a.name }}" data-price="{{ a.price_centavos }}">{{ a.name }}</button>{% endfor %}
+        </div>
+      </div>
+    </div>
+    <button type="button" class="pill" id="takeout" aria-pressed="false">Take out</button>
+    <hr>
+    <h3>Current order</h3>
+    <p class="empty" id="hint">No items yet.</p>
+    <ul id="lines"></ul>
+    <p class="total"><span>Total</span><span id="total">₱ 0</span></p>
+    <form method="post" id="payform" class="actions">
+      {% csrf_token %}
+      <input type="hidden" name="cart" id="cart">
+      <input type="hidden" name="take_out" id="take_out" value="0">
+      <button type="button" class="pay" id="add" disabled>Add to order</button>
+      <button type="submit" class="pay" id="pay" disabled>Pay</button>
+    </form>
+  </aside>
+</main>
+<script src="{% static 'pos/order.js' %}"></script>
+{% endblock %}
